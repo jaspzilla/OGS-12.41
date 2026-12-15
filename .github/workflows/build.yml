@@ -50,7 +50,7 @@ jobs:
           path: OGS-S12/SDK
 
       - name: Build x64 Release DLL
-        run: msbuild OGS-S12.sln /m /p:Configuration=Release /p:Platform=x64 /p:OutDir=OGS-S12/x64/Release/
+        run: msbuild OGS-S12.sln /m /p:Configuration=Release /p:Platform=x64 /p:OutDir=x64/Release/
 
       - name: Upload DLL artifact
         uses: actions/upload-artifact@v4
