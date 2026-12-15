@@ -20,9 +20,9 @@ jobs:
       - name: Extract repository SDK
         run: |
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends unar
+          sudo apt-get install --yes --no-install-recommends unrar
           mkdir -p "$RUNNER_TEMP/fortnite-sdk"
-          unar -f -o "$RUNNER_TEMP/fortnite-sdk" OGS-S12/SDK.rar
+          unrar x -o+ -inul OGS-S12/SDK.rar "$RUNNER_TEMP/fortnite-sdk/"
           test -f "$RUNNER_TEMP/fortnite-sdk/SDK/SDK.hpp"
           test -f "$RUNNER_TEMP/fortnite-sdk/SDK/SDK/Basic.hpp"
 
