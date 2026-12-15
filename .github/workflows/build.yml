@@ -11,7 +11,30 @@ permissions:
   contents: read
 
 jobs:
+  prepare-sdk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Extract repository SDK
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends unar
+          mkdir -p "$RUNNER_TEMP/fortnite-sdk"
+          unar -f -o "$RUNNER_TEMP/fortnite-sdk" OGS-S12/SDK.rar
+          test -f "$RUNNER_TEMP/fortnite-sdk/SDK/SDK.hpp"
+          test -f "$RUNNER_TEMP/fortnite-sdk/SDK/SDK/Basic.hpp"
+
+      - name: Upload SDK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fortnite-12.41-sdk
+          path: ${{ runner.temp }}/fortnite-sdk/SDK/
+          if-no-files-found: error
+
   build:
+    needs: prepare-sdk
     runs-on: windows-latest
     steps:
       - name: Check out source
@@ -20,27 +43,11 @@ jobs:
       - name: Set up MSBuild
         uses: microsoft/setup-msbuild@v2
 
-      - name: Download Fortnite 12.41 SDK
-        shell: pwsh
-        run: |
-          $sdkUrl = 'https://raw.githubusercontent.com/ggsplayz/Fortnite-SDKs/1e2af9e244766c0e5bb9203972c371f77b72593b/4.25.0-12905909+++Fortnite+Release-12.41-FortniteGame.zip'
-          $archive = Join-Path $env:RUNNER_TEMP 'fortnite-12.41-sdk.zip'
-          $extractPath = Join-Path $env:RUNNER_TEMP 'fortnite-12.41-sdk'
-
-          Invoke-WebRequest -Uri $sdkUrl -OutFile $archive
-          Expand-Archive -Path $archive -DestinationPath $extractPath -Force
-
-          $sdkSource = Get-ChildItem -Path $extractPath -Directory |
-            ForEach-Object { Join-Path $_.FullName 'CppSDK' } |
-            Where-Object { Test-Path $_ } |
-            Select-Object -First 1
-
-          if (-not $sdkSource) {
-            throw 'The downloaded archive does not contain a CppSDK directory.'
-          }
-
-          New-Item -ItemType Directory -Force -Path 'OGS-S12/SDK' | Out-Null
-          Copy-Item -Path (Join-Path $sdkSource '*') -Destination 'OGS-S12/SDK' -Recurse -Force
+      - name: Download SDK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: fortnite-12.41-sdk
+          path: OGS-S12/SDK
 
       - name: Build x64 Release DLL
         run: msbuild OGS-S12.sln /m /p:Configuration=Release /p:Platform=x64 /p:OutDir=OGS-S12/x64/Release/
